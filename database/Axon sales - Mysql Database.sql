@@ -185,6 +185,7 @@ CREATE TABLE `employees` (
   `firstName` varchar(50) NOT NULL,
   `extension` varchar(10) NOT NULL,
   `email` varchar(100) NOT NULL,
+  `passwordHash` varchar(255) DEFAULT NULL,
   `officeCode` varchar(10) NOT NULL,
   `reportsTo` int(11) DEFAULT NULL,
   `jobTitle` varchar(50) NOT NULL,

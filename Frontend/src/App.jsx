@@ -24,12 +24,18 @@ import {
   CartesianGrid,
   BarChart,
   Bar,
+  Line,
+  Legend,
   PieChart,
   Pie,
   Cell,
 } from 'recharts';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const api = axios.create({
+  baseURL: API_BASE_URL,
+  withCredentials: true,
+});
 
 const PRODUCT_COLORS = [
   '#3b82f6', // Classic Cars (Blue)
@@ -54,6 +60,7 @@ function App() {
   const [summary, setSummary] = useState(null);
   const [monthlySales, setMonthlySales] = useState([]);
   const [topProducts, setTopProducts] = useState([]);
+  const [topCustomers, setTopCustomers] = useState([]);
   const [productLines, setProductLines] = useState([]);
   const [orderStatuses, setOrderStatuses] = useState([]);
   const [countrySales, setCountrySales] = useState([]);
@@ -61,27 +68,43 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
+  const [apiStatus, setApiStatus] = useState('checking');
+  const [dateRange, setDateRange] = useState({ startDate: '', endDate: '' });
+  const [draftStartDate, setDraftStartDate] = useState('');
+  const [draftEndDate, setDraftEndDate] = useState('');
+  const [dateFilterError, setDateFilterError] = useState(null);
+  const [authUser, setAuthUser] = useState(null);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [loginEmployeeNumber, setLoginEmployeeNumber] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginLoading, setLoginLoading] = useState(false);
+  const [loginError, setLoginError] = useState(null);
 
-  const fetchData = async () => {
+  const fetchData = async (range = dateRange) => {
     setLoading(true);
     setError(null);
+    setApiStatus('checking');
     try {
       const [
+        healthRes,
         summaryRes,
         monthlyRes,
         productsRes,
+        customersRes,
         productLinesRes,
         orderStatusRes,
         countryRes,
         repsRes,
       ] = await Promise.all([
-        axios.get(`${API_BASE_URL}/sales-summary`),
-        axios.get(`${API_BASE_URL}/monthly-sales`),
-        axios.get(`${API_BASE_URL}/top-products?limit=5`),
-        axios.get(`${API_BASE_URL}/revenue-by-productline`),
-        axios.get(`${API_BASE_URL}/order-status-distribution`),
-        axios.get(`${API_BASE_URL}/sales-by-country?limit=8`),
-        axios.get(`${API_BASE_URL}/top-sales-reps?limit=5`),
+        api.get('/health'),
+        api.get('/sales-summary', { params: range }),
+        api.get('/monthly-sales', { params: range }),
+        api.get('/top-products', { params: { ...range, limit: 5 } }),
+        api.get('/top-customers', { params: { ...range, limit: 5 } }),
+        api.get('/revenue-by-productline', { params: range }),
+        api.get('/order-status-distribution', { params: range }),
+        api.get('/sales-by-country', { params: { ...range, limit: 8 } }),
+        api.get('/top-sales-reps', { params: { ...range, limit: 5 } }),
       ]);
 
       const unwrap = (res) => (Array.isArray(res.data) ? res.data : res.data?.data || []);
@@ -89,14 +112,21 @@ function App() {
       setSummary(summaryRes.data?.data || summaryRes.data);
       setMonthlySales(unwrap(monthlyRes));
       setTopProducts(unwrap(productsRes));
+      setTopCustomers(unwrap(customersRes));
       setProductLines(unwrap(productLinesRes));
       setOrderStatuses(unwrap(orderStatusRes));
       setCountrySales(unwrap(countryRes));
       setTopSalesReps(unwrap(repsRes));
+      setApiStatus(healthRes.data?.status === 'healthy' ? 'connected' : 'disconnected');
 
       setLastUpdated(new Date().toLocaleTimeString());
     } catch (err) {
       console.error('Failed to fetch dashboard data:', err);
+      if (err.response?.status === 401) {
+        setAuthUser(null);
+        setAuthChecked(true);
+      }
+      setApiStatus('disconnected');
       setError(
         err.response?.data?.error ||
           err.message ||
@@ -108,8 +138,83 @@ function App() {
   };
 
   useEffect(() => {
-    fetchData();
+    let active = true;
+    api.get('/auth/me')
+      .then((response) => {
+        if (active) setAuthUser(response.data.user);
+      })
+      .catch((err) => {
+        if (active && err.response?.status !== 401) {
+          setLoginError(err.response?.data?.error || err.message || 'Tidak dapat memeriksa sesi login.');
+        }
+      })
+      .finally(() => {
+        if (active) setAuthChecked(true);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
+
+  useEffect(() => {
+    if (authUser) fetchData(dateRange);
+  }, [authUser]);
+
+  const handleLogin = async (event) => {
+    event.preventDefault();
+    setLoginLoading(true);
+    setLoginError(null);
+    try {
+      const response = await api.post('/auth/login', {
+        employeeNumber: loginEmployeeNumber,
+        password: loginPassword,
+      });
+      setAuthUser(response.data.user);
+      setLoginPassword('');
+    } catch (err) {
+      setLoginError(
+        err.response?.data?.error ||
+          err.message ||
+          'Login gagal. Periksa koneksi backend dan akun yang dikonfigurasi.'
+      );
+    } finally {
+      setLoginLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await api.post('/auth/logout');
+      setAuthUser(null);
+      setSummary(null);
+      setApiStatus('checking');
+    } catch (err) {
+      setError(err.response?.data?.error || err.message || 'Tidak dapat keluar dari akun.');
+    }
+  };
+
+  const applyDateFilter = (event) => {
+    event.preventDefault();
+    if (draftStartDate && draftEndDate && draftStartDate > draftEndDate) {
+      setDateFilterError('Tanggal mulai harus sama dengan atau sebelum tanggal akhir.');
+      return;
+    }
+
+    const nextRange = { startDate: draftStartDate, endDate: draftEndDate };
+    setDateFilterError(null);
+    setDateRange(nextRange);
+    fetchData(nextRange);
+  };
+
+  const clearDateFilter = () => {
+    const emptyRange = { startDate: '', endDate: '' };
+    setDraftStartDate('');
+    setDraftEndDate('');
+    setDateRange(emptyRange);
+    setDateFilterError(null);
+    fetchData(emptyRange);
+  };
 
   const formatCurrency = (val) => {
     if (val === undefined || val === null) return '$0';
@@ -125,17 +230,36 @@ function App() {
     return new Intl.NumberFormat('en-US').format(val);
   };
 
+  const monthComparison = (() => {
+    const orderedMonths = [...monthlySales].sort((a, b) => a.month.localeCompare(b.month));
+    if (orderedMonths.length < 2) return null;
+
+    const previousMonth = orderedMonths[orderedMonths.length - 2];
+    const currentMonth = orderedMonths[orderedMonths.length - 1];
+    const previousRevenue = Number(previousMonth.totalSales ?? previousMonth.total_sales ?? 0);
+    const currentRevenue = Number(currentMonth.totalSales ?? currentMonth.total_sales ?? 0);
+    if (previousRevenue <= 0) return null;
+
+    return {
+      percentage: ((currentRevenue - previousRevenue) / previousRevenue) * 100,
+      currentMonth: currentMonth.monthName ?? currentMonth.month_name,
+      previousMonth: previousMonth.monthName ?? previousMonth.month_name,
+    };
+  })();
+
   const CustomAreaTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length) {
+      const revenuePoint = payload.find((entry) => entry.dataKey === 'totalSales');
+      const ordersPoint = payload.find((entry) => entry.dataKey === 'totalOrders');
       return (
         <div className="custom-tooltip">
           <p className="tooltip-title">{label}</p>
-          <p className="tooltip-value">
-            Revenue: {formatCurrency(payload[0]?.value)}
-          </p>
-          {payload[1] && (
+          {revenuePoint && (
+            <p className="tooltip-value">Revenue: {formatCurrency(revenuePoint.value)}</p>
+          )}
+          {ordersPoint && (
             <p className="tooltip-orders">
-              Orders: {formatNumber(payload[1]?.value)}
+              Orders: {formatNumber(ordersPoint.value)}
             </p>
           )}
         </div>
@@ -159,6 +283,58 @@ function App() {
     return null;
   };
 
+  if (!authChecked) {
+    return (
+      <div className="login-page">
+        <div className="state-container">
+          <div className="spinner"></div>
+          <p>Memeriksa sesi login...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!authUser) {
+    return (
+      <main className="login-page">
+        <form className="login-card" onSubmit={handleLogin}>
+          <div className="login-brand">
+            <BarChart3 size={30} color="#60a5fa" />
+            <div>
+              <h1>Axon Sales Dashboard</h1>
+              <p>Masuk untuk melihat analitik penjualan.</p>
+            </div>
+          </div>
+          <label className="login-field">
+            <span>Employee Number</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              autoComplete="username"
+              value={loginEmployeeNumber}
+              onChange={(event) => setLoginEmployeeNumber(event.target.value)}
+              required
+            />
+          </label>
+          <label className="login-field">
+            <span>Password</span>
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={loginPassword}
+              onChange={(event) => setLoginPassword(event.target.value)}
+              required
+            />
+          </label>
+          {loginError && <p className="login-error" role="alert">{loginError}</p>}
+          <button type="submit" className="login-submit" disabled={loginLoading}>
+            {loginLoading ? 'Memeriksa...' : 'Masuk'}
+          </button>
+        </form>
+      </main>
+    );
+  }
+
   return (
     <div className="dashboard-container">
       {/* Header */}
@@ -172,13 +348,19 @@ function App() {
         </div>
 
         <div className="header-actions">
-          <div className="status-badge">
+          <div className="header-account">
+            <span>{authUser.firstName} {authUser.lastName}</span>
+            <small>#{authUser.employeeNumber}</small>
+          </div>
+          <div className={`status-badge status-badge--${apiStatus}`} role="status" aria-live="polite">
             <span className="status-dot"></span>
-            <span>API: Connected</span>
+            <span>
+              API: {apiStatus === 'checking' ? 'Memeriksa...' : apiStatus === 'connected' ? 'Terhubung' : 'Terputus'}
+            </span>
           </div>
 
           <button
-            onClick={fetchData}
+            onClick={() => fetchData()}
             disabled={loading}
             className="btn-refresh"
             title="Refresh data dari server"
@@ -186,8 +368,47 @@ function App() {
             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
             <span>Refresh</span>
           </button>
+          <button type="button" onClick={handleLogout} className="btn-clear-filter">
+            Keluar
+          </button>
         </div>
       </header>
+
+      <form className="date-filter-bar" onSubmit={applyDateFilter}>
+        <div className="date-filter-title">
+          <h2>Filter Periode</h2>
+          <p>Kosongkan tanggal untuk menampilkan semua periode.</p>
+        </div>
+        <label className="date-filter-field">
+          <span>Dari tanggal</span>
+          <input
+            type="date"
+            value={draftStartDate}
+            max={draftEndDate || undefined}
+            onChange={(event) => setDraftStartDate(event.target.value)}
+          />
+        </label>
+        <label className="date-filter-field">
+          <span>Sampai tanggal</span>
+          <input
+            type="date"
+            value={draftEndDate}
+            min={draftStartDate || undefined}
+            onChange={(event) => setDraftEndDate(event.target.value)}
+          />
+        </label>
+        <div className="date-filter-actions">
+          <button type="submit" className="btn-refresh" disabled={loading}>
+            Terapkan
+          </button>
+          <button type="button" className="btn-clear-filter" onClick={clearDateFilter} disabled={loading}>
+            Reset
+          </button>
+        </div>
+        {dateFilterError && (
+          <p className="date-filter-error" role="alert">{dateFilterError}</p>
+        )}
+      </form>
 
       {/* Error Alert */}
       {error && (
@@ -196,9 +417,14 @@ function App() {
             <AlertCircle size={20} />
             <span>{error}</span>
           </div>
-          <button onClick={fetchData} className="btn-refresh">
+          <button onClick={() => fetchData()} className="btn-refresh">
             Coba Lagi
           </button>
+        </div>
+      )}
+      {!loading && summary && Number(summary.totalOrders ?? summary.total_orders) === 0 && (
+        <div className="empty-period-banner" role="status">
+          Tidak ada pesanan pada rentang tanggal yang dipilih.
         </div>
       )}
 
@@ -221,7 +447,12 @@ function App() {
                   <div className="metric-value">
                     {formatCurrency(summary?.totalRevenue ?? summary?.total_revenue)}
                   </div>
-                  <div className="metric-sub">Total akumulasi penjualan</div>
+                  <div className="metric-sub">Akumulasi untuk periode terpilih</div>
+                  {monthComparison && (
+                    <div className={`metric-trend ${monthComparison.percentage >= 0 ? 'metric-trend--positive' : 'metric-trend--negative'}`}>
+                      {monthComparison.percentage >= 0 ? '+' : ''}{monthComparison.percentage.toFixed(1)}% ({monthComparison.currentMonth} vs {monthComparison.previousMonth})
+                    </div>
+                  )}
                 </div>
                 <div className="metric-icon-box icon-emerald">
                   <DollarSign size={24} />
@@ -236,7 +467,7 @@ function App() {
                   <div className="metric-value">
                     {formatNumber(summary?.totalOrders ?? summary?.total_orders)}
                   </div>
-                  <div className="metric-sub">Total transaksi berhasil</div>
+                  <div className="metric-sub">Total pesanan pada periode terpilih</div>
                 </div>
                 <div className="metric-icon-box icon-blue">
                   <ShoppingBag size={24} />
@@ -251,10 +482,40 @@ function App() {
                   <div className="metric-value">
                     {formatNumber(summary?.totalCustomers ?? summary?.total_customers)}
                   </div>
-                  <div className="metric-sub">Pelanggan terdaftar</div>
+                  <div className="metric-sub">Pelanggan dengan transaksi pada periode ini</div>
                 </div>
                 <div className="metric-icon-box icon-purple">
                   <Users size={24} />
+                </div>
+              </div>
+            </div>
+
+            <div className="card">
+              <div className="metric-card">
+                <div className="metric-info">
+                  <h3>Rata-rata Nilai Pesanan</h3>
+                  <div className="metric-value">
+                    {formatCurrency(summary?.averageOrderValue)}
+                  </div>
+                  <div className="metric-sub">Revenue dibagi jumlah pesanan</div>
+                </div>
+                <div className="metric-icon-box icon-cyan">
+                  <TrendingUp size={24} />
+                </div>
+              </div>
+            </div>
+
+            <div className="card">
+              <div className="metric-card">
+                <div className="metric-info">
+                  <h3>Pengiriman Terlambat</h3>
+                  <div className="metric-value">
+                    {formatNumber(summary?.lateOrders)}
+                  </div>
+                  <div className="metric-sub">Dikirim setelah tanggal jatuh tempo</div>
+                </div>
+                <div className="metric-icon-box icon-rose">
+                  <AlertCircle size={24} />
                 </div>
               </div>
             </div>
@@ -295,13 +556,24 @@ function App() {
                       tickLine={false}
                     />
                     <YAxis
+                      yAxisId="revenue"
                       stroke="#6b7280"
                       fontSize={11}
                       tickLine={false}
                       tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`}
                     />
+                    <YAxis
+                      yAxisId="orders"
+                      orientation="right"
+                      stroke="#f59e0b"
+                      fontSize={11}
+                      tickLine={false}
+                      allowDecimals={false}
+                    />
                     <Tooltip content={<CustomAreaTooltip />} />
+                    <Legend />
                     <Area
+                      yAxisId="revenue"
                       type="monotone"
                       dataKey="totalSales"
                       name="Total Sales"
@@ -309,6 +581,16 @@ function App() {
                       strokeWidth={2.5}
                       fillOpacity={1}
                       fill="url(#salesGrad)"
+                    />
+                    <Line
+                      yAxisId="orders"
+                      type="monotone"
+                      dataKey="totalOrders"
+                      name="Jumlah Pesanan"
+                      stroke="#f59e0b"
+                      strokeWidth={2}
+                      dot={false}
+                      activeDot={{ r: 4 }}
                     />
                   </AreaChart>
                 </ResponsiveContainer>
@@ -575,58 +857,35 @@ function App() {
             </div>
           </section>
 
-          {/* Section 4: Komparasi Omset 5 Produk Terlaris */}
-          <section className="card" style={{ marginBottom: '2rem' }}>
+          {/* Section 4: Top Customers */}
+          <section className="card customer-card" style={{ marginBottom: '2rem' }}>
             <div className="card-header">
               <div>
                 <h2 className="card-title">
-                  <BarChart3 size={20} color="#8b5cf6" />
-                  Komparasi Omset Produk Terlaris
+                  <Users size={20} color="#8b5cf6" />
+                  Pelanggan dengan Kontribusi Terbesar
                 </h2>
                 <div className="card-subtitle">
-                  Perbandingan nominal pendapatan 5 produk teratas
+                  Peringkat berdasarkan revenue pada periode terpilih
                 </div>
               </div>
             </div>
-            <div className="chart-wrapper" style={{ height: '260px' }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={topProducts}
-                  margin={{ top: 10, right: 30, left: 20, bottom: 20 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                  <XAxis
-                    dataKey="productName"
-                    stroke="#6b7280"
-                    fontSize={11}
-                    tickLine={false}
-                    tickFormatter={(name) =>
-                      name.length > 15 ? `${name.substring(0, 15)}...` : name
-                    }
-                  />
-                  <YAxis
-                    stroke="#6b7280"
-                    fontSize={11}
-                    tickLine={false}
-                    tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`}
-                  />
-                  <Tooltip
-                    formatter={(val) => [formatCurrency(val), 'Total Sales']}
-                    contentStyle={{
-                      backgroundColor: 'rgba(17, 24, 39, 0.95)',
-                      border: '1px solid rgba(255,255,255,0.15)',
-                      borderRadius: '0.5rem',
-                      color: '#fff',
-                    }}
-                  />
-                  <Bar
-                    dataKey="totalSales"
-                    name="Total Sales ($)"
-                    fill="#8b5cf6"
-                    radius={[6, 6, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
+            <div className="customers-list">
+              {topCustomers.map((customer, idx) => (
+                <div key={customer.customerNumber} className="customer-item">
+                  <div className="customer-rank">#{idx + 1}</div>
+                  <div className="customer-details">
+                    <div className="customer-name">{customer.customerName}</div>
+                    <div className="customer-meta">
+                      {customer.country} &bull; {formatNumber(customer.totalOrders)} pesanan
+                    </div>
+                  </div>
+                  <div className="customer-revenue">{formatCurrency(customer.totalRevenue)}</div>
+                </div>
+              ))}
+              {topCustomers.length === 0 && (
+                <p className="empty-message">Tidak ada pelanggan pada periode ini.</p>
+              )}
             </div>
           </section>
         </>

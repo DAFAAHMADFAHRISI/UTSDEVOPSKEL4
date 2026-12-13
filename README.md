@@ -57,15 +57,19 @@ Pipeline pengujian otomatis berjalan di **GitHub Actions** setiap kali ada `push
 
 ## 🎯 Fitur Dashboard & Acceptance Criteria (Validasi PM)
 
-Halaman utama dashboard menyajikan 7 metrik bisnis penjualan yang terintegrasi langsung dengan database MySQL:
+Halaman dashboard menampilkan data penjualan dari MySQL dengan filter tanggal yang diterapkan ke seluruh KPI dan visualisasi:
 
-1. **KPI Ringkasan Penjualan (Sales Summary):** 3 Metric Card (Total Revenue, Total Orders, Total Customers).
-2. **Tren Penjualan Bulanan (Monthly Sales Trend):** Area Chart bergradien biru yang memetakan omset dan volume pesanan per bulan.
-3. **Top 5 Produk Terlaris:** Peringkat volume penjualan unit dan kontribusi omset produk.
-4. **Distribusi Revenue per Kategori:** Donut Chart pangsa pasar lini produk (*Classic Cars, Vintage Cars, dll.*).
-5. **Distribusi Status Pemenuhan Pesanan:** Progress Bar tematik (*Shipped, In Process, On Hold, Resolved, Disputed, Cancelled*).
-6. **Peta Pasar Global (Top 8 Negara Terbesar):** Horizontal Bar Chart kontribusi omset negara dan rasio pelanggan unik.
-7. **Leaderboard Performa Sales Representative:** Evaluasi deal staf penjualan dengan lencana peringkat (🥇, 🥈, 🥉).
+1. **Filter Periode:** Rentang tanggal awal dan akhir untuk membatasi data di seluruh dashboard.
+2. **KPI Penjualan:** Revenue, jumlah pesanan, pelanggan yang bertransaksi, rata-rata nilai pesanan, dan jumlah pengiriman terlambat.
+3. **Tren Penjualan Bulanan:** Area chart revenue dan garis jumlah pesanan dengan perbandingan revenue bulan terakhir terhadap bulan sebelumnya.
+4. **Top 5 Produk Terlaris:** Peringkat produk berdasarkan kuantitas dan revenue.
+5. **Pelanggan dengan Kontribusi Terbesar:** Peringkat pelanggan berdasarkan revenue dan jumlah pesanan.
+6. **Distribusi Revenue per Kategori:** Donut chart pangsa lini produk.
+7. **Status Pemenuhan Pesanan:** Jumlah dan persentase pesanan per status.
+8. **Pasar Global:** Horizontal bar chart negara dengan revenue tertinggi.
+9. **Performa Sales Representative:** Peringkat staf penjualan berdasarkan revenue.
+10. **Status API:** Indikator koneksi backend dan database yang diperbarui bersama data dashboard.
+11. **Login Karyawan:** Akses dashboard diwajibkan melalui Employee Number dan password hash; akun demo dikonfigurasi lewat environment, tanpa halaman daftar akun.
 
 ---
 
@@ -73,17 +77,19 @@ Halaman utama dashboard menyajikan 7 metrik bisnis penjualan yang terintegrasi l
 
 ```
 +-----------------------------------------------------------------------+
-| [Header] Axon Sales Dashboard                 [Status: API Connected] |
+| [Header] Dashboard [Akun] [Status API] [Refresh] [Keluar]            |
 +-----------------------------------------------------------------------+
-| [Baris 1] KPI Card 1: Revenue | KPI Card 2: Orders | KPI Card 3: Cust |
+| [Filter] Dari tanggal: ____ Sampai tanggal: ____ [Terapkan] [Reset]   |
 +-----------------------------------+-----------------------------------+
-| [Baris 2] Tren Bulanan (Area Chart)| Top 5 Produk (Bar/List Card)      |
+| [KPI] Revenue | Orders | Customers | Avg Order | Late Shipments       |
++-----------------------------------+-----------------------------------+
+| [Tren Bulanan: Revenue + Orders]  | [Top 5 Produk Terlaris]           |
 +-----------------------------------+-----------------------------------+
 | [Baris 3] Donut Kategori Produk   | Status Pemenuhan (Progress Bar)   |
 +-----------------------------------+-----------------------------------+
 | [Baris 4] Top 8 Negara (Horiz Bar)| Leaderboard Sales Rep (Badge)     |
 +-----------------------------------+-----------------------------------+
-| [Baris 5] Komparasi Omset Bar Chart & Footer                          |
+| [Pelanggan dengan Kontribusi Terbesar]                                |
 +-----------------------------------------------------------------------+
 ```
 
@@ -112,7 +118,15 @@ Halaman utama dashboard menyajikan 7 metrik bisnis penjualan yang terintegrasi l
    MYSQL_ROOT_PASSWORD=root_password_123
    PORT=5000
    VITE_API_URL=http://localhost:5000/api
+   FRONTEND_ORIGIN=http://localhost:5173
+   AUTH_TOKEN_SECRET=
+   AUTH_COOKIE_SECURE=false
+   DEMO_EMPLOYEE_NUMBER=
+   DEMO_EMPLOYEE_PASSWORD=
    ```
+   Isi `AUTH_TOKEN_SECRET` dengan nilai acak minimal 32 byte, `DEMO_EMPLOYEE_NUMBER` dengan nomor karyawan yang ada (misalnya `1002`), dan `DEMO_EMPLOYEE_PASSWORD` dengan password unik sepanjang 12–72 byte. Jangan commit `.env`. Password demo disimpan dalam bentuk hash. Login menggunakan **Employee Number**. Untuk deployment publik, aktifkan HTTPS dan ubah `AUTH_COOKIE_SECURE=true` serta `FRONTEND_ORIGIN` ke origin frontend HTTPS.
+   
+   Backend menambahkan kolom `passwordHash` jika belum ada, sehingga volume MySQL lama tidak perlu dihapus. Saat backend mulai, password untuk Employee Number demo yang dikonfigurasi akan di-hash ulang dari environment.
 
 3. Jalankan aplikasi via Docker Compose:
    ```bash
