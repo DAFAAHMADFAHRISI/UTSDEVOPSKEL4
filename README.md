@@ -20,9 +20,9 @@ Aplikasi Dashboard Analisis Penjualan Real-time berbasis **Multi-Container Docke
 
 Aplikasi telah berhasil di-deploy ke cloud **Microsoft Azure (Region Indonesia Central - Jakarta)**:
 
-* 🌐 **Frontend Dashboard:** `http://<AZURE_VM_PUBLIC_IP>:5173`
-* ⚙️ **Backend REST API:** `http://<AZURE_VM_PUBLIC_IP>:5000/api`
-* 🗄️ **Database Manager (phpMyAdmin):** `http://<AZURE_VM_PUBLIC_IP>:8080` *(Internal/Restricted Access)*
+* 🌐 **Frontend Dashboard:** `http://<AZURE_VM_PUBLIC_IP>:5173` *(production build, served by Nginx)*
+* ⚙️ **Backend REST API:** diakses melalui frontend pada `/api`; port backend hanya tersedia di jaringan Docker
+* 🗄️ **Database Manager (phpMyAdmin):** tersedia di localhost VM pada `http://127.0.0.1:8080` *(gunakan SSH tunnel untuk akses jarak jauh)*
 * 🖥️ **Spesifikasi VM:** `Standard_B2als_v2` (2 vCPUs, 4 GiB RAM, Ubuntu 24.04 LTS)
 
 > 🔒 *Catatan Keamanan (SecOps): Alamat IP Publik aktual disimpan secara aman pada repositori rahasia tim dan laporan pengujian untuk mencegah scanning publik yang tidak sah.*
@@ -117,13 +117,13 @@ Halaman dashboard menampilkan data penjualan dari MySQL dengan filter tanggal ya
    DB_PASSWORD=axon_password_123
    MYSQL_ROOT_PASSWORD=root_password_123
    PORT=5000
-   VITE_API_URL=http://localhost:5000/api
    FRONTEND_ORIGIN=http://localhost:5173
    AUTH_TOKEN_SECRET=
    AUTH_COOKIE_SECURE=false
    DEMO_EMPLOYEE_NUMBER=
    DEMO_EMPLOYEE_PASSWORD=
    ```
+   Image frontend production menggunakan `/api` sebagai base URL API; Nginx frontend meneruskan path tersebut ke backend. Atur `FRONTEND_ORIGIN` sesuai origin browser, misalnya `http://<AZURE_VM_PUBLIC_IP>:5173` pada VM.
    Isi `AUTH_TOKEN_SECRET` dengan nilai acak minimal 32 byte, `DEMO_EMPLOYEE_NUMBER` dengan nomor karyawan yang ada (misalnya `1002`), dan `DEMO_EMPLOYEE_PASSWORD` dengan password unik sepanjang 12–72 byte. Jangan commit `.env`. Password demo disimpan dalam bentuk hash. Login menggunakan **Employee Number**. Untuk deployment publik, aktifkan HTTPS dan ubah `AUTH_COOKIE_SECURE=true` serta `FRONTEND_ORIGIN` ke origin frontend HTTPS.
    
    Backend menambahkan kolom `passwordHash` jika belum ada, sehingga volume MySQL lama tidak perlu dihapus. Saat backend mulai, password untuk Employee Number demo yang dikonfigurasi akan di-hash ulang dari environment.
@@ -134,8 +134,7 @@ Halaman dashboard menampilkan data penjualan dari MySQL dengan filter tanggal ya
    ```
 
 4. Akses melalui browser:
-   * Frontend: `http://localhost:5173`
-   * Backend API: `http://localhost:5000`
+   * Frontend dan API: `http://localhost:5173` (`/api` diproxy secara internal ke backend)
    * phpMyAdmin: `http://localhost:8080`
 
 ---

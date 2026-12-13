@@ -8,8 +8,6 @@ services:
       MYSQL_DATABASE: ${DB_NAME:-axon_sales}
       MYSQL_USER: ${DB_USER:-axon_user}
       MYSQL_PASSWORD: ${DB_PASSWORD:-axon_password_123}
-    ports:
-      - "3306:3306"
     volumes:
       - db_data:/var/lib/mysql
       - ./database/Axon sales - Mysql Database.sql:/docker-entrypoint-initdb.d/init.sql
@@ -26,8 +24,8 @@ services:
       dockerfile: Dockerfile
     container_name: axon_sales_backend
     restart: always
-    ports:
-      - "5000:5000"
+    expose:
+      - "5000"
     env_file:
       - .env
     networks: [ frontend, backend ]
@@ -39,12 +37,12 @@ services:
     build:
       context: ./Frontend
       dockerfile: Dockerfile
+      args:
+        VITE_API_URL: /api
     container_name: axon_sales_frontend
     restart: always
     ports:
-      - "5173:5173"
-    env_file:
-      - .env
+      - "5173:80"
     networks: [ frontend ]
     depends_on:
       - backend
@@ -54,7 +52,7 @@ services:
     container_name: axon_sales_phpmyadmin
     restart: always
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"
     environment:
       PMA_HOST: db
       PMA_USER: ${DB_USER:-axon_user}
