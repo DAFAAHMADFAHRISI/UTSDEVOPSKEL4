@@ -176,7 +176,7 @@ Seluruh fitur berada di halaman dashboard utama. Kolom **Status** mengacu pada h
 | Eksposur jaringan | Hanya frontend (Nginx) yang dibuka. Backend dan MySQL tidak dapat diakses dari luar. phpMyAdmin hanya dari localhost VM | Terpenuhi |
 | Non-root user | Container berjalan bukan sebagai root | Belum terpenuhi |
 | HTTPS | Akses publik melalui HTTPS | Belum terpenuhi |
-| Performa | Waktu muat awal dashboard < 2 detik | Diuji di UAT (UAT-26) |
+| Performa | Waktu muat awal dashboard < 2 detik | Terpenuhi |
 | Responsivitas | Tampilan rapi di layar desktop dan tablet | Terpenuhi |
 | Kontainerisasi | Frontend, backend, MySQL, dan phpMyAdmin diorkestrasi via `compose.yml` | Terpenuhi |
 
