@@ -60,8 +60,8 @@ Seluruh fitur berada di halaman dashboard utama. Kolom **Status** mengacu pada h
 | 2.6 | Pelanggan dengan Kontribusi Terbesar | Baru (v1.1) | Sprint 5 | Lulus |
 | 2.7 | Distribusi Revenue per Kategori | Tetap | Sprint 2 | Lulus |
 | 2.8 | Status Pemenuhan Pesanan | Tetap | Sprint 2 | Lulus |
-| 2.9 | Top 8 Negara Pasar Terbesar | Tetap | Sprint 3 | Lulus |
-| 2.10 | Leaderboard Sales Representative | Tetap | Sprint 3 | Lulus |
+| 2.9 | Top 8 Negara Pasar Terbesar | Tetap | Sprint 2 | Lulus |
+| 2.10 | Leaderboard Sales Representative | Tetap | Sprint 2 | Lulus |
 | 2.11 | Status API | Baru (v1.1) | Sprint 5 | Lulus |
 
 ### 2.1 Login Karyawan
@@ -186,11 +186,11 @@ Seluruh fitur berada di halaman dashboard utama. Kolom **Status** mengacu pada h
 
 | Sprint | Periode | Isi | Status |
 | :--- | :--- | :--- | :--- |
-| Sprint 1 | 9 Sep – 4 Okt 2026 | PRD & backlog, repository Git, skema database, integrasi REST API, kontainerisasi | Done |
-| Sprint 2 | 15 – 29 Sep 2026 | Fitur dashboard 1–5 | Done |
-| Sprint 3 | 30 Sep – 25 Okt 2026 | Fitur 6–7, secret scanning, SAST & SCA, scan image, UAT v1.0 | Done |
-| Sprint 4 | 26 Okt – 6 Des 2026 | CI/CD GitHub Actions, deployment ke Azure VM, final code review | Done |
-| Sprint 5 | 7 – 13 Des 2026 | Nginx & penutupan port, login karyawan, redesign dashboard & filter periode | Done |
+| Sprint 1 | 9 – 22 Sep 2026 | PRD, backlog & acceptance criteria, repository Git, database, koneksi REST API, kontainerisasi | Done |
+| Sprint 2 | 23 Sep – 6 Okt 2026 | Fitur dashboard 1–7 | Done |
+| Sprint 3 | 7 – 25 Okt 2026 | Secret scanning, SAST & SCA, scan image Docker | Done |
+| Sprint 4 | 26 Okt – 7 Nov 2026 | CI/CD GitHub Actions, deployment ke Azure VM, code review & security audit | Done |
+| Sprint 5 | 7 – 14 Des 2026 | Nginx & penutupan port, login karyawan, redesign dashboard & filter periode, UAT | Done |
 
 ---
 
