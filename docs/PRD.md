@@ -8,9 +8,9 @@
 | Parameter | Detail |
 | :--- | :--- |
 | **Nama Proyek** | Axon Sales Dashboard |
-| **Versi Dokumen** | 1.1.0 |
+| **Versi Dokumen** | 1.1.1 |
 | **Tanggal** | 14 Desember 2026 |
-| **Status** | Approved, menunggu UAT ulang untuk fitur baru |
+| **Status** | Approved, seluruh fitur lulus UAT 14 Desember 2026 (lihat [docs/UAT.md](UAT.md)) |
 | **Studi Kasus** | Penerapan Best Practices DevSecOps pada Axon-Sales |
 | **Product Manager** | Tamisa |
 
@@ -20,6 +20,7 @@
 | :--- | :--- | :--- |
 | 1.0.0 | 2 Oktober 2026 | Versi awal: 7 fitur metrik dashboard, kebutuhan non-fungsional, dan pembagian peran. |
 | 1.1.0 | 14 Desember 2026 | Menambah fitur Login Karyawan, Filter Periode, KPI Rata-rata Nilai Pesanan & Pengiriman Terlambat, Pelanggan dengan Kontribusi Terbesar, dan Status API. Memperbarui kebutuhan keamanan (Nginx reverse proxy, penutupan port, rate limit login) dan menambah pemetaan sprint Jira. |
+| 1.1.1 | 14 Desember 2026 | Penyesuaian kriteria 2.4 Tren Penjualan Bulanan dan 2.9 Top 8 Negara agar sesuai tampilan yang disepakati, berdasarkan hasil UAT dan keputusan PM. |
 
 ---
 
@@ -51,17 +52,17 @@ Seluruh fitur berada di halaman dashboard utama. Kolom **Status** mengacu pada h
 
 | No | Fitur | Jenis | Sprint Jira | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| 2.1 | Login Karyawan | Baru (v1.1) | Sprint 5 | Menunggu UAT |
-| 2.2 | Filter Periode | Baru (v1.1) | Sprint 5 | Menunggu UAT |
-| 2.3 | KPI Ringkasan Penjualan | Diperbarui (v1.1) | Sprint 2 & 5 | Menunggu UAT |
-| 2.4 | Tren Penjualan Bulanan | Tetap | Sprint 2 | Lulus (v1.0) |
-| 2.5 | Top 5 Produk Terlaris | Tetap | Sprint 2 | Lulus (v1.0) |
-| 2.6 | Pelanggan dengan Kontribusi Terbesar | Baru (v1.1) | Sprint 5 | Menunggu UAT |
-| 2.7 | Distribusi Revenue per Kategori | Tetap | Sprint 2 | Lulus (v1.0) |
-| 2.8 | Status Pemenuhan Pesanan | Tetap | Sprint 2 | Lulus (v1.0) |
-| 2.9 | Top 8 Negara Pasar Terbesar | Tetap | Sprint 3 | Lulus (v1.0) |
-| 2.10 | Leaderboard Sales Representative | Tetap | Sprint 3 | Lulus (v1.0) |
-| 2.11 | Status API | Baru (v1.1) | Sprint 5 | Menunggu UAT |
+| 2.1 | Login Karyawan | Baru (v1.1) | Sprint 5 | Lulus |
+| 2.2 | Filter Periode | Baru (v1.1) | Sprint 5 | Lulus |
+| 2.3 | KPI Ringkasan Penjualan | Diperbarui (v1.1) | Sprint 2 & 5 | Lulus |
+| 2.4 | Tren Penjualan Bulanan | Tetap | Sprint 2 | Lulus |
+| 2.5 | Top 5 Produk Terlaris | Tetap | Sprint 2 | Lulus |
+| 2.6 | Pelanggan dengan Kontribusi Terbesar | Baru (v1.1) | Sprint 5 | Lulus |
+| 2.7 | Distribusi Revenue per Kategori | Tetap | Sprint 2 | Lulus |
+| 2.8 | Status Pemenuhan Pesanan | Tetap | Sprint 2 | Lulus |
+| 2.9 | Top 8 Negara Pasar Terbesar | Tetap | Sprint 3 | Lulus |
+| 2.10 | Leaderboard Sales Representative | Tetap | Sprint 3 | Lulus |
+| 2.11 | Status API | Baru (v1.1) | Sprint 5 | Lulus |
 
 ### 2.1 Login Karyawan
 - **Deskripsi:** Dashboard hanya dapat dibuka oleh karyawan Axon yang login menggunakan *Employee Number* dan password.
@@ -91,10 +92,10 @@ Seluruh fitur berada di halaman dashboard utama. Kolom **Status** mengacu pada h
 
 ### 2.4 Tren Penjualan Bulanan
 - **Deskripsi:** Grafik tren untuk memantau fluktuasi penjualan per bulan.
-- **Komponen:** *Area Chart* revenue dan garis jumlah pesanan.
+- **Komponen:** *Area Chart* revenue per bulan.
 - **Kriteria Penerimaan:**
-  - Mengagregasikan revenue dan jumlah pesanan per bulan.
-  - Menampilkan *tooltip* saat kursor diarahkan ke titik grafik.
+  - Mengagregasikan revenue per bulan untuk seluruh periode data (atau periode filter).
+  - Menampilkan *tooltip* berisi bulan dan revenue saat kursor diarahkan ke titik grafik.
 
 ### 2.5 Top 5 Produk Terlaris
 - **Deskripsi:** Peringkat produk terbaik berdasarkan kuantitas dan revenue.
@@ -124,7 +125,8 @@ Seluruh fitur berada di halaman dashboard utama. Kolom **Status** mengacu pada h
 - **Deskripsi:** 8 negara penyumbang revenue terbesar.
 - **Komponen:** *Horizontal Bar Chart*.
 - **Kriteria Penerimaan:**
-  - Urutan negara berdasarkan revenue, dilengkapi jumlah pelanggan unik.
+  - Menampilkan 8 negara dengan revenue tertinggi, berurutan dari yang terbesar.
+  - Menampilkan revenue negara saat kursor diarahkan ke batang grafik.
 
 ### 2.10 Leaderboard Sales Representative
 - **Deskripsi:** Peringkat kinerja staf penjualan.
@@ -174,8 +176,8 @@ Seluruh fitur berada di halaman dashboard utama. Kolom **Status** mengacu pada h
 | Eksposur jaringan | Hanya frontend (Nginx) yang dibuka. Backend dan MySQL tidak dapat diakses dari luar. phpMyAdmin hanya dari localhost VM | Terpenuhi |
 | Non-root user | Container berjalan bukan sebagai root | Belum terpenuhi |
 | HTTPS | Akses publik melalui HTTPS | Belum terpenuhi |
-| Performa | Waktu muat awal dashboard < 2 detik | Diuji di UAT |
-| Responsivitas | Tampilan rapi di layar desktop dan tablet | Diuji di UAT |
+| Performa | Waktu muat awal dashboard < 2 detik | Diuji di UAT (UAT-26) |
+| Responsivitas | Tampilan rapi di layar desktop dan tablet | Terpenuhi |
 | Kontainerisasi | Frontend, backend, MySQL, dan phpMyAdmin diorkestrasi via `compose.yml` | Terpenuhi |
 
 ---
