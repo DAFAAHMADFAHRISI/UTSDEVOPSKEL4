@@ -1,156 +1,155 @@
-# Product Requirement Document (PRD)
-## Project: Axon Sales Dashboard (DevSecOps Implementation)
-
+Product Requirement Document (PRD)
+Project: Axon Sales Dashboard (DevSecOps Implementation)
 ---
-
-## 📋 Informasi Dokumen
-
-| Parameter | Detail |
-| :--- | :--- |
-| **Nama Proyek** | Axon Sales Dashboard |
-| **Versi Dokumen** | 1.0.0 |
-| **Tanggal** | 2 Oktober 2026 |
-| **Status** | Approved / In Progress |
-| **Studi Kasus** | Penerapan Best Practices DevSecOps pada Axon-Sales |
-
+📋 Informasi Dokumen
+Parameter	Detail
+Nama Proyek	Axon Sales Dashboard
+Versi Dokumen	1.1.0
+Tanggal	14 Desember 2026
+Status	Approved, menunggu UAT ulang untuk fitur baru (lihat docs/UAT.md)
+Studi Kasus	Penerapan Best Practices DevSecOps pada Axon-Sales
+Product Manager	Tamisa
+Riwayat Perubahan
+Versi	Tanggal	Perubahan
+1.0.0	2 Oktober 2026	Versi awal: 7 fitur metrik dashboard, kebutuhan non-fungsional, dan pembagian peran.
+1.1.0	14 Desember 2026	Menambah fitur Login Karyawan, Filter Periode, KPI Rata-rata Nilai Pesanan & Pengiriman Terlambat, Pelanggan dengan Kontribusi Terbesar, dan Status API. Memperbarui kebutuhan keamanan (Nginx reverse proxy, penutupan port, rate limit login) dan menambah pemetaan sprint Jira.
 ---
-
-## 👥 Tim & Pembagian Peran
-
-| Nama | Peran (Role) | Tanggung Jawab Utama |
-| :--- | :--- | :--- |
-| **Tamisa** | **Product Manager (PM)** | Penyusunan *Requirement*, *Product Backlog*, penentuan *Acceptance Criteria*, serta validasi akhir kualitas dan fungsionalitas produk. |
-| **Danang** | **SecOps / DevSecOps** | Pembuatan *Docker Compose*, hardening keamanan kontainer, pengujian keamanan (SAST/DAST), manajemen infrastruktur deployment di Azure, dan integrasi keamanan pipeline. |
-| **Dafa** | **Developer (Fullstack)** | Pengembangan antarmuka pengguna (Frontend), logika server & API (Backend), integrasi FE-BE, dan penulisan Dockerfile aplikasi. |
-
+👥 Tim & Pembagian Peran
+Nama	Peran (Role)	Tanggung Jawab Utama
+Tamisa	Product Manager (PM)	Penyusunan Requirement dan PRD, pengelolaan Product Backlog dan sprint di Jira (board AXON4), penentuan Acceptance Criteria, serta User Acceptance Testing (UAT).
+Danang	SecOps / DevSecOps	Pembuatan Docker Compose, Nginx reverse proxy, autentikasi, security pipeline (Gitleaks, Semgrep, npm audit, Trivy), dan deployment ke Microsoft Azure.
+Dafa	Developer (Fullstack)	Pengembangan antarmuka pengguna (React/Vite), REST API (Node.js/Express), integrasi database MySQL, dan penulisan Dockerfile aplikasi.
 ---
-
-## 🎯 1. Latar Belakang & Tujuan Proyek
-
-### 1.1 Latar Belakang
-Sistem Axon Sales memerlukan antarmuka dashboard terpusat untuk memantau performa penjualan, metrik operasional, serta kinerja tim sales secara *real-time*. Di sisi lain, proses pengembangannya harus mengintegrasikan prinsip-prinsip **DevSecOps** untuk memastikan aplikasi tidak hanya fungsional dan responsif, tetapi juga aman serta dapat di-deploy secara handal.
-
-### 1.2 Tujuan
-1. Membangun **1 Halaman Dashboard Utama** yang interaktif dengan 7 visualisasi metrik bisnis utama.
-2. Mengintegrasikan Frontend (Vite/React) dan Backend (Node.js/Express) secara seamless berbasis *REST API*.
-3. Menerapkan *containerization* (Docker & Docker Compose) dan deployment cloud (Azure) dengan standar keamanan **SecOps**.
-
+🎯 1. Latar Belakang & Tujuan Proyek
+1.1 Latar Belakang
+Axon, peritel mobil klasik, belum memiliki sistem terpusat untuk mengelola dan menganalisis data penjualannya, sehingga pengambilan keputusan menjadi lambat dan rawan salah. Tim membangun dashboard terpusat untuk memantau performa penjualan, operasional pesanan, dan kinerja tim sales. Proses pengembangannya menerapkan prinsip DevSecOps sehingga aplikasi fungsional, aman, dan dapat di-deploy secara otomatis.
+1.2 Tujuan
+Menyediakan 1 halaman dashboard yang hanya dapat diakses karyawan yang login, dengan 11 fitur analitik penjualan.
+Mengintegrasikan Frontend (React/Vite) dan Backend (Node.js/Express) melalui REST API dengan data dari database MySQL.
+Menjalankan aplikasi dalam arsitektur multi-container (Docker Compose) di Microsoft Azure dengan kontrol keamanan SecOps.
 ---
-
-## 🎯 2. Ruang Lingkup Produk & Fitur Utama (Product Backlog)
-
-Ruang lingkup pengembangan difokuskan pada **Halaman Dashboard Utama** dengan 7 fitur metrik bisnis sebagai berikut:
-
-### 2.1 KPI Ringkasan Penjualan (*Sales Summary Cards*)
-- **Deskripsi:** Menampilkan 3 *Metric Card* di bagian atas antarmuka untuk indikator kinerja utama.
-- **Komponen Metric:**
-  1. **Total Revenue:** Akumulasi total omset dari seluruh transaksi.
-  2. **Total Orders:** Jumlah akumulasi transaksi unik.
-  3. **Total Customers:** Jumlah pelanggan terdaftar aktif.
-- **Kriteria Penerimaan (Acceptance Criteria):**
-  - Data wajib diambil dari endpoint API ringkasan penjualan.
-  - Format mata uang menggunakan format finansial yang mudah dibaca (misal: USD / Format Ribuan).
-- **Status Validasi PM:** ✅ *Lulus (Passed)*
-
-### 2.2 Tren Penjualan Bulanan (*Monthly Sales Trend*)
-- **Deskripsi:** Visualisasi grafik tren untuk memantau siklus dan fluktuasi penjualan periodik.
-- **Komponen:** *Area Chart* interaktif dengan gradien warna biru.
-- **Kriteria Penerimaan:**
-  - Mengagregasikan pendapatan kotor dan total jumlah pesanan per bulan.
-  - Menyediakan *tooltip* interaktif saat kursor diarahkan ke poin grafik.
-- **Status Validasi PM:** ✅ *Lulus (Passed)*
-
-### 2.3 Top 5 Produk Terlaris (*Top 5 Best-Selling Products*)
-- **Deskripsi:** Pemeringkatan produk terbaik berdasarkan kuantitas penjualan dan total revenue.
-- **Komponen:** *List Card Ranking* dikombinasikan dengan *Bar Chart*.
-- **Kriteria Penerimaan:**
-  - Menampilkan 5 produk dengan volume unit penjualan terbanyak.
-  - Menampilkan total omset yang dihasilkan oleh masing-masing produk tersebut.
-- **Status Validasi PM:** ✅ *Lulus (Passed)*
-
-### 2.4 Distribusi Revenue per Kategori Produk (*Revenue by Category*)
-- **Deskripsi:** Analisis kontribusi omset berdasarkan lini/kategori produk.
-- **Komponen:** *Donut Chart* interaktif.
-- **Kriteria Penerimaan:**
-  - Menampilkan persentase pangsa pasar tiap kategori (misal: Classic Cars, Vintage Cars, Motorcycles, dll).
-  - Setiap potongan chart memiliki warna pembeda yang kontras beserta legenda data.
-- **Status Validasi PM:** ✅ *Lulus (Passed)*
-
-### 2.5 Distribusi Status Pemenuhan Pesanan (*Order Fulfillment Status*)
-- **Deskripsi:** Ringkasan status logistik dan pemrosesan pesanan.
-- **Komponen:** *Progress Bar* dengan indikator kode warna tematik.
-- **Kriteria Penerimaan:**
-  - Mengagregasikan rasio status: *Shipped*, *In Process*, *On Hold*, *Resolved*, *Disputed*, *Cancelled*.
-  - Menampilkan persentase atau jumlah pesanan sesuai statusnya.
-- **Status Validasi PM:** ✅ *Lulus (Passed)*
-
-### 2.6 Peta Pasar Global (*Global Market Distribution - Top 8 Countries*)
-- **Deskripsi:** Pemetaan 8 negara penyumbang omset penjualan terbesar.
-- **Komponen:** *Horizontal Bar Chart*.
-- **Kriteria Penerimaan:**
-  - Urutan 8 negara teratas berdasarkan kontribusi omset.
-  - Dilengkapi rasio jumlah pelanggan unik pada masing-masing negara.
-- **Status Validasi PM:** ✅ *Lulus (Passed)*
-
-### 2.7 Leaderboard Performa Sales Representative (*Sales Rep Performance*)
-- **Deskripsi:** Evaluasi dan pemeringkatan kinerja staf penjualan.
-- **Komponen:** Tabel/Card Peringkat dengan Lencana Peringkat (🥇, 🥈, 🥉).
-- **Kriteria Penerimaan:**
-  - Peringkat didasarkan pada total omset *closed deal* dan jumlah klien yang dikelola.
-  - Visualisasi lencana jelas untuk 3 posisi teratas.
-- **Status Validasi PM:** ✅ *Lulus (Passed)*
-
+🧩 2. Ruang Lingkup Produk & Fitur Utama (Product Backlog)
+Seluruh fitur berada di halaman dashboard utama. Kolom Status mengacu pada hasil UAT di docs/UAT.md.
+No	Fitur	Jenis	Sprint Jira	Status
+2.1	Login Karyawan	Baru (v1.1)	Sprint 5	Menunggu UAT
+2.2	Filter Periode	Baru (v1.1)	Sprint 5	Menunggu UAT
+2.3	KPI Ringkasan Penjualan	Diperbarui (v1.1)	Sprint 2 & 5	Menunggu UAT
+2.4	Tren Penjualan Bulanan	Tetap	Sprint 2	Lulus (v1.0)
+2.5	Top 5 Produk Terlaris	Tetap	Sprint 2	Lulus (v1.0)
+2.6	Pelanggan dengan Kontribusi Terbesar	Baru (v1.1)	Sprint 5	Menunggu UAT
+2.7	Distribusi Revenue per Kategori	Tetap	Sprint 2	Lulus (v1.0)
+2.8	Status Pemenuhan Pesanan	Tetap	Sprint 2	Lulus (v1.0)
+2.9	Top 8 Negara Pasar Terbesar	Tetap	Sprint 3	Lulus (v1.0)
+2.10	Leaderboard Sales Representative	Tetap	Sprint 3	Lulus (v1.0)
+2.11	Status API	Baru (v1.1)	Sprint 5	Menunggu UAT
+2.1 Login Karyawan
+Deskripsi: Dashboard hanya dapat dibuka oleh karyawan Axon yang login menggunakan Employee Number dan password.
+Kriteria Penerimaan:
+Tanpa login, pengguna hanya melihat halaman login, dan semua endpoint data `/api` menolak request dengan status 401.
+Login dengan Employee Number dan password yang benar membuka dashboard.
+Login dengan password salah menampilkan pesan error tanpa menyebutkan bagian mana yang salah.
+Password disimpan dalam bentuk hash (bcrypt), tidak pernah dalam teks biasa.
+Lebih dari 10 percobaan login dalam 15 menit dari sumber yang sama ditolak sementara.
+Sesi berlaku maksimal 8 jam, dan tombol Keluar mengakhiri sesi.
+2.2 Filter Periode
+Deskripsi: Pengguna memilih rentang tanggal pesanan untuk membatasi data di seluruh dashboard.
+Kriteria Penerimaan:
+Tersedia isian Dari tanggal dan Sampai tanggal, serta tombol Terapkan dan Reset.
+Setelah Terapkan, seluruh KPI dan visualisasi hanya menghitung pesanan dalam rentang tersebut.
+Jika tanggal mulai setelah tanggal akhir, muncul pesan error dan data tidak dimuat ulang.
+Reset mengembalikan dashboard ke seluruh periode data.
+2.3 KPI Ringkasan Penjualan
+Deskripsi: 5 Metric Card di bagian atas dashboard.
+Komponen Metric: Total Revenue, Total Orders, Total Customers (pelanggan yang bertransaksi), Rata-rata Nilai Pesanan, dan Pengiriman Terlambat (pesanan yang dikirim setelah tanggal yang diminta).
+Kriteria Penerimaan:
+Data diambil dari endpoint `/api/sales-summary` dan mengikuti Filter Periode.
+Format mata uang USD dengan pemisah ribuan.
+Tanpa filter, angka sama dengan hasil query SQL di `database/Axon SQL.sql`.
+2.4 Tren Penjualan Bulanan
+Deskripsi: Grafik tren untuk memantau fluktuasi penjualan per bulan.
+Komponen: Area Chart revenue dan garis jumlah pesanan.
+Kriteria Penerimaan:
+Mengagregasikan revenue dan jumlah pesanan per bulan.
+Menampilkan tooltip saat kursor diarahkan ke titik grafik.
+2.5 Top 5 Produk Terlaris
+Deskripsi: Peringkat produk terbaik berdasarkan kuantitas dan revenue.
+Kriteria Penerimaan:
+Menampilkan 5 produk dengan unit terjual terbanyak.
+Menampilkan total revenue setiap produk.
+2.6 Pelanggan dengan Kontribusi Terbesar
+Deskripsi: Peringkat pelanggan berdasarkan kontribusi revenue.
+Kriteria Penerimaan:
+Menampilkan 5 pelanggan dengan revenue terbesar, beserta negara dan jumlah pesanannya.
+Mengikuti Filter Periode.
+2.7 Distribusi Revenue per Kategori Produk
+Deskripsi: Kontribusi revenue per lini produk.
+Komponen: Donut Chart.
+Kriteria Penerimaan:
+Menampilkan persentase revenue tiap kategori (Classic Cars, Vintage Cars, Motorcycles, dll.).
+Setiap potongan memiliki warna berbeda dan legenda.
+2.8 Status Pemenuhan Pesanan
+Deskripsi: Ringkasan status pemrosesan pesanan.
+Kriteria Penerimaan:
+Menampilkan jumlah dan persentase pesanan untuk status Shipped, In Process, On Hold, Resolved, Disputed, dan Cancelled.
+2.9 Top 8 Negara Pasar Terbesar
+Deskripsi: 8 negara penyumbang revenue terbesar.
+Komponen: Horizontal Bar Chart.
+Kriteria Penerimaan:
+Urutan negara berdasarkan revenue, dilengkapi jumlah pelanggan unik.
+2.10 Leaderboard Sales Representative
+Deskripsi: Peringkat kinerja staf penjualan.
+Kriteria Penerimaan:
+Peringkat berdasarkan total revenue dan jumlah klien yang dikelola.
+Lencana 🥇, 🥈, 🥉 untuk 3 posisi teratas.
+2.11 Status API
+Deskripsi: Indikator koneksi backend dan database di header dashboard.
+Kriteria Penerimaan:
+Menampilkan status terhubung saat backend dan database aktif.
+Menampilkan pesan error yang jelas saat backend tidak dapat dihubungi.
+Tombol Refresh memuat ulang seluruh data.
 ---
-
-## 📐 3. Arsitektur Antarmuka & Tata Letak (UI Layout Hierarchy)
-
-Untuk memastikan pengalaman pengguna (*User Experience*) yang optimal, tata letak visual disusun dalam grid berurutan:
-
+📐 3. Arsitektur Antarmuka (UI Layout)
 ```
 +-----------------------------------------------------------------------+
-| [Header] Axon Sales Dashboard                                         |
+| [Header] Dashboard   [Akun]  [Status API]  [Refresh]  [Keluar]        |
 +-----------------------------------------------------------------------+
-| [Baris 1] KPI Card 1: Revenue | KPI Card 2: Orders | KPI Card 3: Cust |
+| [Filter] Dari tanggal ____  Sampai tanggal ____  [Terapkan] [Reset]   |
++-----------------------------------------------------------------------+
+| [KPI] Revenue | Orders | Customers | Rata-rata Pesanan | Terlambat    |
 +-----------------------------------+-----------------------------------+
-| [Baris 2] Tren Bulanan (Area Chart)| Top 5 Produk (Bar/List Card)      |
+| Tren Penjualan Bulanan            | Top 5 Produk Terlaris             |
 +-----------------------------------+-----------------------------------+
-| [Baris 3] Donut Kategori Produk   | Status Pemenuhan (Progress Bar)   |
+| Distribusi Revenue per Kategori   | Status Pemenuhan Pesanan          |
 +-----------------------------------+-----------------------------------+
-| [Baris 4] Top 8 Negara (Horiz Bar)| Leaderboard Sales Rep (Badge)     |
+| Top 8 Negara                      | Leaderboard Sales Rep             |
 +-----------------------------------+-----------------------------------+
-| [Baris 5] Komparasi Bar Chart & Footer                                |
+| Pelanggan dengan Kontribusi Terbesar                                  |
 +-----------------------------------------------------------------------+
 ```
-
 ---
-
-## 🛡️ 4. Kebutuhan Non-Fungsional & DevSecOps (Non-Functional Requirements)
-
-1. **Keamanan (Security & SecOps):**
-   - Container Image Scanning untuk mendeteksi kerentanan pada dependency (Node.js/Database).
-   - Penggunaan *Non-root User* di dalam Dockerfile untuk mencegah eksekusi berhak akses tinggi.
-   - Manajemen rahasia (Secret Management) untuk kredensial database & environment variables (tidak meng-hardcode kredensial di repository).
-2. **Performa & Responsivitas:**
-   - Waktu muat awal (*Initial Load Time*) dashboard < 2 detik.
-   - Antarmuka responsif terhadap layar Desktop dan Tablet.
-3. **Skalabilitas & Kontainerisasi:**
-   - Aplikasi dibungkus menggunakan Docker dengan arsitektur multi-container (Frontend, Backend, Database MySQL) yang diorkestrasi via `compose.yml`.
-
+🛡️ 4. Kebutuhan Non-Fungsional & DevSecOps
+Kebutuhan	Kriteria	Status (14 Des 2026)
+Container image scanning	Image backend & frontend dipindai Trivy di pipeline	Terpenuhi
+Secret scanning, SAST, SCA	Gitleaks, Semgrep, dan npm audit berjalan otomatis di GitHub Actions	Terpenuhi (hasil scan belum menghentikan pipeline)
+Manajemen rahasia	Kredensial di `.env`, tidak di-commit ke repository	Terpenuhi
+Autentikasi	Login wajib, password ter-hash, rate limit login	Terpenuhi
+Eksposur jaringan	Hanya frontend (Nginx) yang dibuka. Backend dan MySQL tidak dapat diakses dari luar. phpMyAdmin hanya dari localhost VM	Terpenuhi
+Non-root user	Container berjalan bukan sebagai root	Belum terpenuhi
+HTTPS	Akses publik melalui HTTPS	Belum terpenuhi
+Performa	Waktu muat awal dashboard < 2 detik	Diuji di UAT
+Responsivitas	Tampilan rapi di layar desktop dan tablet	Diuji di UAT
+Kontainerisasi	Frontend, backend, MySQL, dan phpMyAdmin diorkestrasi via `compose.yml`	Terpenuhi
 ---
-
-## 📋 5. Matriks Tugas & Pipeline Pelaksanaan
-
-- [x] **Requirement, Product Backlog & Validasi Akhir** — *Tamisa (PM)*
-- [x] **Pengembangan Aplikasi Frontend & Backend** — *Dafa (Developer)*
-- [x] **Integrasi REST API (FE & BE)** — *Dafa (Developer)*
-- [x] **Penyusunan Docker Orchestration (`compose.yml`) & Hardening** — *Danang (SecOps)*
-- [ ] **Deployment Cloud & Security Audit di Azure** — *Danang (SecOps)*
-- [ ] **Review Kode & Lingkungan Produksi (FE, BE, Container)** — *Tim (Tamisa, Danang, Dafa)*
-
+📋 5. Pemetaan Sprint (Jira, Board AXON4)
+Sprint	Periode	Isi	Status
+Sprint 1	9 Sep – 4 Okt 2026	PRD & backlog, repository Git, skema database, integrasi REST API, kontainerisasi	Done
+Sprint 2	15 – 29 Sep 2026	Fitur dashboard 1–5	Done
+Sprint 3	30 Sep – 25 Okt 2026	Fitur 6–7, secret scanning, SAST & SCA, scan image, UAT v1.0	Done
+Sprint 4	26 Okt – 6 Des 2026	CI/CD GitHub Actions, deployment ke Azure VM, final code review	Done
+Sprint 5	7 – 13 Des 2026	Nginx & penutupan port, login karyawan, redesign dashboard & filter periode	Done
 ---
-
-## 📈 6. Kriteria Keberhasilan (Definition of Done)
-
-1. Seluruh 7 fitur metrik bisnis pada dashboard terintegrasi dengan database dan lolos validasi PM.
-2. Lingkungan Docker berjalan lancar tanpa error melalui perintah `docker compose up`.
-3. Layanan berhasil di-deploy ke Microsoft Azure dengan status *Secure & Healthy*.
+📈 6. Kriteria Keberhasilan (Definition of Done)
+Seluruh 11 fitur pada bagian 2 berstatus Lulus di docs/UAT.md.
+Stack berjalan tanpa error melalui `docker compose up --build -d`.
+Aplikasi berjalan di Microsoft Azure dan hanya dapat diakses setelah login.
+Pipeline GitHub Actions berjalan tanpa job yang gagal.
