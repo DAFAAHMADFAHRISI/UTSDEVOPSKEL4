@@ -10,7 +10,7 @@
 | **Nama Proyek** | Axon Sales Dashboard |
 | **Versi Dokumen** | 1.1.0 |
 | **Tanggal** | 14 Desember 2026 |
-| **Status** | Approved, menunggu UAT ulang untuk fitur baru (lihat [docs/UAT.md](UAT.md)) |
+| **Status** | Approved, menunggu UAT ulang untuk fitur baru |
 | **Studi Kasus** | Penerapan Best Practices DevSecOps pada Axon-Sales |
 | **Product Manager** | Tamisa |
 
